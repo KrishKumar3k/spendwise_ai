@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: spendwise-ai-api
+    runtime: docker
+    dockerfilePath: ./demo_server/Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: runmode
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: "SpendWise AI <onboarding@resend.dev>"
+      - key: SERVERPOD_PASSWORD_database
+        sync: false
+      - key: SERVERPOD_PASSWORD_jwtHmacSha512PrivateKey
+        generateValue: true
+      - key: SERVERPOD_PASSWORD_jwtRefreshTokenHashPepper
+        generateValue: true
+      - key: SERVERPOD_PASSWORD_emailSecretHashPepper
+        generateValue: true
