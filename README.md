@@ -7,7 +7,6 @@ An AI-powered personal finance app for students. Built with **Flutter** (Materia
 ## Live Demo
 
 - **Web App**: https://spendwise-ai.serverpod.space/app
-- **API**: https://spendwise-ai.api.serverpod.space
 - **Insights**: https://spendwise-ai.insights.serverpod.space
 
 ## Screenshots
