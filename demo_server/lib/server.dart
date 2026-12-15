@@ -31,46 +31,58 @@ void run(List<String> args) async {
       // staging and production they are sent through the Serverpod Cloud email
       // service. If you want to use a custom provider for sending emails, use
       // `EmailIdpConfigFromPasswords`.
-      // Email/OTP authentication using EmailIdpConfigFromPasswords so it works
-      // on any host (Resend when RESEND_API_KEY / resendApiKey is configured,
-      // or console logs in local development).
-      EmailIdpConfigFromPasswords(
-        sendRegistrationVerificationCode:
-            (
-              session, {
-              required email,
-              required accountRequestId,
-              required verificationCode,
-              required transaction,
-            }) async {
-              await sendVerificationEmail(
-                session,
-                toEmail: email,
-                subject: 'Verify your SpendWise AI account',
-                headline:
-                    'Use this code to finish creating your SpendWise AI account:',
-                code: verificationCode,
-                purpose: 'Registration',
-              );
-            },
-        sendPasswordResetVerificationCode:
-            (
-              session, {
-              required email,
-              required passwordResetRequestId,
-              required verificationCode,
-              required transaction,
-            }) async {
-              await sendVerificationEmail(
-                session,
-                toEmail: email,
-                subject: 'Reset your SpendWise AI password',
-                headline: 'Use this code to reset your SpendWise AI password:',
-                code: verificationCode,
-                purpose: 'Password reset',
-              );
-            },
-      ),
+      // Use Resend when RESEND_API_KEY / resendApiKey is configured (e.g.
+      // Render or self-hosted Docker); otherwise use Serverpod Cloud's
+      // built-in email service (which sends real emails on Serverpod Cloud
+      // and logs codes to console in local development).
+      if ((Platform.environment['RESEND_API_KEY']?.trim().isNotEmpty ??
+              false) ||
+          (Platform.environment['SERVERPOD_PASSWORD_resendApiKey']
+                  ?.trim()
+                  .isNotEmpty ??
+              false))
+        EmailIdpConfigFromPasswords(
+          sendRegistrationVerificationCode:
+              (
+                session, {
+                required email,
+                required accountRequestId,
+                required verificationCode,
+                required transaction,
+              }) async {
+                await sendVerificationEmail(
+                  session,
+                  toEmail: email,
+                  subject: 'Verify your SpendWise AI account',
+                  headline:
+                      'Use this code to finish creating your SpendWise AI account:',
+                  code: verificationCode,
+                  purpose: 'Registration',
+                );
+              },
+          sendPasswordResetVerificationCode:
+              (
+                session, {
+                required email,
+                required passwordResetRequestId,
+                required verificationCode,
+                required transaction,
+              }) async {
+                await sendVerificationEmail(
+                  session,
+                  toEmail: email,
+                  subject: 'Reset your SpendWise AI password',
+                  headline:
+                      'Use this code to reset your SpendWise AI password:',
+                  code: verificationCode,
+                  purpose: 'Password reset',
+                );
+              },
+        )
+      else
+        ServerpodCloudEmailIdpConfig(
+          appDisplayName: 'SpendWise AI',
+        ),
     ],
   );
 
