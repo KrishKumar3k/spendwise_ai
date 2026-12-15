@@ -1,0 +1,15 @@
+class: DashboardSummary
+fields:
+  totalBalanceMinor: int
+  monthIncomeMinor: int
+  monthExpenseMinor: int
+  savingsMinor: int
+  safeToSpendMinor: int
+  receivableMinor: int
+  payableMinor: int
+  upcomingBills: int
+  activeGoals: int
+  unreadNotifications: int
+  profileComplete: bool
+  currencyCode: String
+  categorySpending: List<CategorySpend>

@@ -1,0 +1,5 @@
+enum: InsightSeverity
+values:
+  - info
+  - warning
+  - positive

@@ -1,0 +1,7 @@
+enum: WalletType
+values:
+  - cash
+  - bank
+  - upi
+  - credit
+  - other

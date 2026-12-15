@@ -1,0 +1,11 @@
+class: MonthlyAnalytics
+fields:
+  monthKey: String
+  incomeMinor: int
+  expenseMinor: int
+  netMinor: int
+  savingsRatePercent: int
+  transactionCount: int
+  topMerchant: String?
+  categorySpending: List<CategorySpend>
+  dailySpending: List<DailySpend>

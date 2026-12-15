@@ -1,0 +1,8 @@
+class: GroupDetail
+fields:
+  group: SpendGroup
+  members: List<GroupMember>
+  expenses: List<SharedExpense>
+  settlements: List<GroupSettlement>
+  balances: List<MemberBalance>
+  suggestedSettlements: List<SuggestedSettlement>

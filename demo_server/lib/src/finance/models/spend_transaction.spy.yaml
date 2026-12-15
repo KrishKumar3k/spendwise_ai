@@ -1,0 +1,20 @@
+class: SpendTransaction
+table: spend_transaction
+fields:
+  userId: UuidValue
+  walletId: int?
+  toWalletId: int?
+  categoryId: int?
+  amountMinor: int
+  type: TransactionType, default=expense
+  description: String
+  merchant: String?
+  note: String?
+  occurredAt: DateTime, default=now
+  createdAt: DateTime, default=now
+  receiptUrl: String?
+indexes:
+  transaction_user_date_idx:
+    fields: userId, occurredAt
+  transaction_category_idx:
+    fields: categoryId

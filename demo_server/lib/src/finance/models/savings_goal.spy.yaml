@@ -1,0 +1,14 @@
+class: SavingsGoal
+table: savings_goal
+fields:
+  userId: UuidValue
+  name: String
+  targetMinor: int
+  savedMinor: int, default=0
+  targetDate: DateTime?
+  status: GoalStatus, default=active
+  emoji: String, default='target'
+  createdAt: DateTime, default=now
+indexes:
+  goal_user_idx:
+    fields: userId

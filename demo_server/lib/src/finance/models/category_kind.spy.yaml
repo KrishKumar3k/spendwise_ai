@@ -1,0 +1,4 @@
+enum: CategoryKind
+values:
+  - expense
+  - income

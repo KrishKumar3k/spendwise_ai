@@ -1,0 +1,14 @@
+class: UserProfile
+table: user_profile
+fields:
+  userId: UuidValue, unique
+  displayName: String, default='Student'
+  email: String?
+  college: String?
+  monthlyIncomeMinor: int, default=0
+  currencyCode: String, default='INR'
+  onboardingComplete: bool, default=false
+  financialGoal: String?
+  riskTolerance: String, default='balanced'
+  createdAt: DateTime, default=now
+  updatedAt: DateTime, default=now

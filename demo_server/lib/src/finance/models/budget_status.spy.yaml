@@ -1,0 +1,11 @@
+class: BudgetStatus
+fields:
+  budgetId: int?
+  categoryId: int?
+  name: String
+  colorHex: String
+  limitMinor: int
+  spentMinor: int
+  remainingMinor: int
+  percentUsed: int
+  isOverBudget: bool

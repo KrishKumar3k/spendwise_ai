@@ -1,0 +1,10 @@
+class: ChatMessage
+table: chat_message
+fields:
+  userId: UuidValue
+  role: ChatRole
+  content: String
+  createdAt: DateTime, default=now
+indexes:
+  chat_user_idx:
+    fields: userId, createdAt

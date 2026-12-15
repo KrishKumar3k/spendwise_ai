@@ -1,0 +1,9 @@
+class: PersonDebtProfile
+fields:
+  personName: String
+  personPhone: String?
+  totalLentMinor: int
+  totalBorrowedMinor: int
+  receivableMinor: int
+  payableMinor: int
+  records: List<DebtRecord>

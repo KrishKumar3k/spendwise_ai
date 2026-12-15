@@ -1,0 +1,7 @@
+class: SuggestedSettlement
+fields:
+  fromMemberId: int
+  fromMemberName: String
+  toMemberId: int
+  toMemberName: String
+  amountMinor: int

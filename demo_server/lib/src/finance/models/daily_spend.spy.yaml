@@ -1,0 +1,4 @@
+class: DailySpend
+fields:
+  date: DateTime
+  amountMinor: int

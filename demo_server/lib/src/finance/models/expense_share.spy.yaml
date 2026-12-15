@@ -1,0 +1,11 @@
+class: ExpenseShare
+table: expense_share
+fields:
+  expenseId: int
+  memberId: int
+  amountMinor: int
+  isSettled: bool, default=false
+  createdAt: DateTime, default=now
+indexes:
+  share_expense_idx:
+    fields: expenseId

@@ -1,0 +1,6 @@
+enum: BillFrequency
+values:
+  - once
+  - weekly
+  - monthly
+  - yearly

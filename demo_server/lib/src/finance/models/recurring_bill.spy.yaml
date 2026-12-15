@@ -1,0 +1,15 @@
+class: RecurringBill
+table: recurring_bill
+fields:
+  userId: UuidValue
+  name: String
+  amountMinor: int
+  dueDate: DateTime
+  frequency: BillFrequency, default=monthly
+  reminderDaysBefore: int, default=3
+  isPaid: bool, default=false
+  lastPaidAt: DateTime?
+  createdAt: DateTime, default=now
+indexes:
+  bill_user_due_idx:
+    fields: userId, dueDate

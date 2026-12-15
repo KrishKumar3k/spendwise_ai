@@ -1,0 +1,9 @@
+class: ReceiptScanResult
+fields:
+  merchant: String?
+  amountMinor: int?
+  categoryName: String?
+  occurredAt: DateTime?
+  items: List<String>
+  confidence: int
+  rawText: String?

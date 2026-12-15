@@ -1,0 +1,6 @@
+enum: DebtStatus
+values:
+  - pending
+  - partial
+  - settled
+  - overdue

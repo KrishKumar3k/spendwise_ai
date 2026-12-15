@@ -1,0 +1,5 @@
+class: MemberBalance
+fields:
+  memberId: int
+  displayName: String
+  netMinor: int

@@ -1,0 +1,9 @@
+# Serverpod Cloud manages passwords and config for deployed projects.
+config/passwords.yaml
+config/*.pem
+config/*.key
+
+# Ship the Flutter web build produced by the pre-deploy hook, even though
+# the server's .gitignore excludes it.
+!web/app/
+!web/app/**

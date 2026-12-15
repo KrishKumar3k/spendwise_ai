@@ -1,0 +1,5 @@
+class: UpcomingBill
+fields:
+  bill: RecurringBill
+  daysUntilDue: int
+  reminderDue: bool

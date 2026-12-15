@@ -1,0 +1,12 @@
+class: GroupMember
+table: group_member
+fields:
+  groupId: int
+  userId: UuidValue?
+  displayName: String
+  email: String?
+  isOwner: bool, default=false
+  joinedAt: DateTime, default=now
+indexes:
+  member_group_idx:
+    fields: groupId

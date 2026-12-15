@@ -1,0 +1,12 @@
+class: DebtRepayment
+table: debt_repayment
+fields:
+  userId: UuidValue
+  debtId: int
+  amountMinor: int
+  note: String?
+  paidAt: DateTime, default=now
+  createdAt: DateTime, default=now
+indexes:
+  debt_repayment_user_debt_idx:
+    fields: userId, debtId

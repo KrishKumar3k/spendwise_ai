@@ -1,0 +1,4 @@
+enum: SplitType
+values:
+  - equal
+  - custom

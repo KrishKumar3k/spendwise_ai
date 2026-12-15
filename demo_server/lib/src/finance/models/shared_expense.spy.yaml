@@ -1,0 +1,13 @@
+class: SharedExpense
+table: shared_expense
+fields:
+  groupId: int
+  paidByMemberId: int
+  createdByUserId: UuidValue
+  description: String
+  amountMinor: int
+  splitType: SplitType, default=equal
+  createdAt: DateTime, default=now
+indexes:
+  shared_expense_group_idx:
+    fields: groupId

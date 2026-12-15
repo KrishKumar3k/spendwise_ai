@@ -1,0 +1,94 @@
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+ai:
+  - history:
+  - clearHistory:
+  - chat:
+  - insights:
+  - dismissInsight:
+  - categorize:
+  - scanReceipt:
+bill:
+  - list:
+  - create:
+  - update:
+  - markPaid:
+  - delete:
+  - upcoming:
+  - syncReminders:
+budget:
+  - listForMonth:
+  - setBudget:
+  - remove:
+  - status:
+  - safeToSpend:
+  - forecast:
+  - analytics:
+category:
+  - list:
+  - create:
+  - update:
+  - delete:
+debt:
+  - list:
+  - summary:
+  - people:
+  - repayments:
+  - create:
+  - recordRepayment:
+  - delete:
+goal:
+  - list:
+  - create:
+  - contribute:
+  - withdraw:
+  - update:
+  - delete:
+group:
+  - listGroups:
+  - createGroup:
+  - joinGroup:
+  - getGroup:
+  - addMember:
+  - addExpense:
+  - settle:
+  - deleteGroup:
+notification:
+  - list:
+  - unreadCount:
+  - markRead:
+  - markAllRead:
+  - delete:
+profile:
+  - getOrCreate:
+  - update:
+  - dashboard:
+  - wallets:
+  - createWallet:
+  - updateWallet:
+  - deleteWallet:
+subscription:
+  - list:
+  - create:
+  - setStatus:
+  - delete:
+transaction:
+  - list:
+  - create:
+  - update:
+  - delete:
+greeting:
+  - hello:

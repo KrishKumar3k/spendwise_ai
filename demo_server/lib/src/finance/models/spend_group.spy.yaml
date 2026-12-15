@@ -1,0 +1,7 @@
+class: SpendGroup
+table: spend_group
+fields:
+  ownerUserId: UuidValue
+  name: String
+  inviteCode: String, unique
+  createdAt: DateTime, default=now

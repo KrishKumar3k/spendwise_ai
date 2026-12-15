@@ -1,0 +1,9 @@
+class: DebtSummary
+fields:
+  totalLentMinor: int
+  totalBorrowedMinor: int
+  receivableMinor: int
+  payableMinor: int
+  overdueReceivableMinor: int
+  overduePayableMinor: int
+  personCount: int

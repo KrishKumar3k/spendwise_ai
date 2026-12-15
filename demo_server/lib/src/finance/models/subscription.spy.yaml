@@ -1,0 +1,13 @@
+class: Subscription
+table: subscription
+fields:
+  userId: UuidValue
+  name: String
+  amountMinor: int
+  nextBillingDate: DateTime
+  frequency: BillFrequency, default=monthly
+  status: SubscriptionStatus, default=active
+  createdAt: DateTime, default=now
+indexes:
+  subscription_user_idx:
+    fields: userId

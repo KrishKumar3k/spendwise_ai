@@ -1,0 +1,15 @@
+class: CashFlowForecast
+fields:
+  monthKey: String
+  availableCashMinor: int
+  expectedIncomeMinor: int
+  spentSoFarMinor: int
+  upcomingBillsMinor: int
+  activeSubscriptionsMinor: int
+  receivableMinor: int
+  payableMinor: int
+  projectedEndOfMonthMinor: int
+  projectedSavingsMinor: int
+  daysRemaining: int
+  confidence: String
+  assumptions: List<String>

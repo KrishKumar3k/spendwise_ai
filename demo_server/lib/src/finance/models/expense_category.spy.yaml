@@ -1,0 +1,14 @@
+class: ExpenseCategory
+table: expense_category
+fields:
+  userId: UuidValue
+  name: String
+  icon: String, default='category'
+  colorHex: String, default='#146B4A'
+  monthlyLimitMinor: int?
+  kind: CategoryKind, default=expense
+  isDefault: bool, default=false
+  createdAt: DateTime, default=now
+indexes:
+  category_user_idx:
+    fields: userId

@@ -1,0 +1,13 @@
+class: Budget
+table: budget
+fields:
+  userId: UuidValue
+  categoryId: int?
+  monthKey: String
+  limitMinor: int
+  createdAt: DateTime, default=now
+indexes:
+  budget_unique_idx:
+    fields: userId, monthKey, categoryId
+    unique: true
+    nulls_distinct: false

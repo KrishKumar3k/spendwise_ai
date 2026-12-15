@@ -1,0 +1,8 @@
+enum: NotificationType
+values:
+  - bill
+  - budget
+  - goal
+  - group
+  - ai
+  - system

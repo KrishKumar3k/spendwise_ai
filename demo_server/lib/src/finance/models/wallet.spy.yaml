@@ -1,0 +1,12 @@
+class: Wallet
+table: wallet
+fields:
+  userId: UuidValue
+  name: String
+  type: WalletType, default=cash
+  balanceMinor: int, default=0
+  isDefault: bool, default=false
+  createdAt: DateTime, default=now
+indexes:
+  wallet_user_idx:
+    fields: userId

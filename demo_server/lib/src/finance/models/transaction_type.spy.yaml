@@ -1,0 +1,6 @@
+enum: TransactionType
+values:
+  - expense
+  - income
+  - refund
+  - transfer

@@ -1,0 +1,12 @@
+class: AppNotification
+table: app_notification
+fields:
+  userId: UuidValue
+  title: String
+  message: String
+  type: NotificationType, default=system
+  isRead: bool, default=false
+  createdAt: DateTime, default=now
+indexes:
+  notification_user_idx:
+    fields: userId, createdAt

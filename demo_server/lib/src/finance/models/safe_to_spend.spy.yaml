@@ -1,0 +1,7 @@
+class: SafeToSpend
+fields:
+  amountMinor: int
+  dailyLimitMinor: int
+  daysRemaining: int
+  isOverspent: bool
+  explanation: String

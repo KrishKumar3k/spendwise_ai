@@ -1,0 +1,12 @@
+class: FinancialInsight
+table: financial_insight
+fields:
+  userId: UuidValue
+  title: String
+  body: String
+  severity: InsightSeverity, default=info
+  isDismissed: bool, default=false
+  createdAt: DateTime, default=now
+indexes:
+  insight_user_idx:
+    fields: userId

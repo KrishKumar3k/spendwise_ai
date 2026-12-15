@@ -1,0 +1,4 @@
+class: AiChatReply
+fields:
+  reply: String
+  suggestions: List<String>

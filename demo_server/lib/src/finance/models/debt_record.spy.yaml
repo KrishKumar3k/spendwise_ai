@@ -1,0 +1,19 @@
+class: DebtRecord
+table: debt_record
+fields:
+  userId: UuidValue
+  personName: String
+  personPhone: String?
+  direction: DebtDirection
+  principalMinor: int
+  repaidMinor: int, default=0
+  reason: String
+  note: String?
+  occurredAt: DateTime, default=now
+  dueDate: DateTime?
+  status: DebtStatus, default=pending
+  createdAt: DateTime, default=now
+  updatedAt: DateTime, default=now
+indexes:
+  debt_record_user_idx:
+    fields: userId, status

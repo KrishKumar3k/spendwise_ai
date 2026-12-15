@@ -1,0 +1,7 @@
+class: CategorySpend
+fields:
+  categoryId: int?
+  name: String
+  colorHex: String
+  spentMinor: int
+  limitMinor: int?
