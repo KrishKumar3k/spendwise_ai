@@ -368,14 +368,14 @@ class _MetricGrid extends StatelessWidget {
             accent: AppColors.coral,
           ),
           MetricCard(
-            label: 'Udhar Â· To receive',
+            label: 'Udhar \u00b7 To receive',
             value: formatMoney(summary.receivableMinor, currency),
             icon: Icons.call_received_rounded,
             detail: 'Owed to you by friends',
             accent: AppColors.acid,
           ),
           MetricCard(
-            label: 'Udhar Â· To pay',
+            label: 'Udhar \u00b7 To pay',
             value: formatMoney(summary.payableMinor, currency),
             icon: Icons.call_made_rounded,
             detail: 'You owe to others',
