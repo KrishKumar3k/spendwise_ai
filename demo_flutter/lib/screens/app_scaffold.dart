@@ -58,7 +58,7 @@ class AppScaffold extends ConsumerWidget {
                   labelType: NavigationRailLabelType.all,
                   leading: const Padding(
                     padding: EdgeInsets.symmetric(vertical: 18),
-                    child: AppLogo(compact: true, light: true),
+                    child: AppLogo(compact: true, light: true, iconOnly: true),
                   ),
                   destinations: [
                     for (final destination in _destinations)

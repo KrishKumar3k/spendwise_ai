@@ -204,7 +204,7 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(width: 16),
                       Expanded(
                         child: Text(
-                          'SpendWise AI · prototype ledger',
+                          'SpendWise AI · Student Personal Finance',
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
                                 color: AppColors.paper.withValues(alpha: 0.6),

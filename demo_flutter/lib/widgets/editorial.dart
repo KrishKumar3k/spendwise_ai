@@ -8,10 +8,16 @@ import '../app/format.dart';
 import '../app/theme.dart';
 
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.compact = false, this.light = false});
+  const AppLogo({
+    super.key,
+    this.compact = false,
+    this.light = false,
+    this.iconOnly = false,
+  });
 
   final bool compact;
   final bool light;
+  final bool iconOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -33,15 +39,17 @@ class AppLogo extends StatelessWidget {
             painter: _SpendMarkPainter(ink),
           ),
         ),
-        const SizedBox(width: 10),
-        Text(
-          'SpendWise',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: ink,
-            letterSpacing: -0.7,
-            fontWeight: FontWeight.w900,
+        if (!iconOnly) ...[
+          const SizedBox(width: 10),
+          Text(
+            'SpendWise',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: ink,
+              letterSpacing: -0.7,
+              fontWeight: FontWeight.w900,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

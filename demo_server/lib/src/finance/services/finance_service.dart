@@ -70,31 +70,40 @@ Future<UserProfile> ensureProfile(
   );
   if (existing != null) return existing;
 
-  final profile = await UserProfile.db.insertRow(
-    session,
-    UserProfile(
-      userId: userId,
-      displayName: 'Student',
-      email: email,
-      monthlyIncomeMinor: 0,
-      currencyCode: 'INR',
-      onboardingComplete: false,
-      riskTolerance: 'balanced',
-      createdAt: DateTime.now().toUtc(),
-      updatedAt: DateTime.now().toUtc(),
-    ),
-  );
+  try {
+    final profile = await UserProfile.db.insertRow(
+      session,
+      UserProfile(
+        userId: userId,
+        displayName: 'Student',
+        email: email,
+        monthlyIncomeMinor: 0,
+        currencyCode: 'INR',
+        onboardingComplete: false,
+        riskTolerance: 'balanced',
+        createdAt: DateTime.now().toUtc(),
+        updatedAt: DateTime.now().toUtc(),
+      ),
+    );
 
-  await seedDefaults(session, userId);
-  await pushNotification(
-    session,
-    userId,
-    title: 'Welcome to SpendWise AI',
-    message:
-        'Add your first transaction or ask the AI coach where your money is going.',
-    type: NotificationType.system,
-  );
-  return profile;
+    await seedDefaults(session, userId);
+    await pushNotification(
+      session,
+      userId,
+      title: 'Welcome to SpendWise AI',
+      message:
+          'Add your first transaction or ask the AI coach where your money is going.',
+      type: NotificationType.system,
+    );
+    return profile;
+  } catch (_) {
+    final concurrent = await UserProfile.db.findFirstRow(
+      session,
+      where: (t) => t.userId.equals(userId),
+    );
+    if (concurrent != null) return concurrent;
+    rethrow;
+  }
 }
 
 Future<void> seedDefaults(Session session, UuidValue userId) async {
