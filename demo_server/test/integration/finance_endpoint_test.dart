@@ -216,6 +216,9 @@ void main() {
       test(
         'when a group member updates their profile name then group balances use the current name',
         () async {
+          final initialProfile = await endpoints.profile.getOrCreate(authC);
+          expect(initialProfile.displayName, 'Student');
+
           var detail = await endpoints.group.createGroup(
             authC,
             name: 'Profile name sync',
