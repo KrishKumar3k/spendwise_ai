@@ -18,12 +18,20 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen> {
   bool _isSignedIn = false;
+  bool _profileReady = false;
+  bool _profileSetupInProgress = false;
+  String? _profileSetupError;
 
   @override
   void initState() {
     super.initState();
     client.auth.authInfoListenable.addListener(_updateSignedInState);
     _isSignedIn = client.auth.isAuthenticated;
+    if (_isSignedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _ensureProfileSetup();
+      });
+    }
   }
 
   @override
@@ -33,70 +41,208 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   void _updateSignedInState() {
+    final isSignedIn = client.auth.isAuthenticated;
     setState(() {
-      _isSignedIn = client.auth.isAuthenticated;
+      _isSignedIn = isSignedIn;
+      if (!isSignedIn) {
+        _profileReady = false;
+        _profileSetupError = null;
+      }
     });
+    if (isSignedIn) _ensureProfileSetup();
+  }
+
+  Future<void> _ensureProfileSetup() async {
+    if (!mounted ||
+        !client.auth.isAuthenticated ||
+        _profileSetupInProgress ||
+        _profileReady) {
+      return;
+    }
+    _profileSetupInProgress = true;
+    setState(() => _profileSetupError = null);
+    try {
+      final profile = await client.profile.getOrCreate();
+      final currentName = profile.displayName.trim();
+      if (currentName.isEmpty || currentName.toLowerCase() == 'student') {
+        if (!mounted) return;
+        final name = await showDialog<String>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => const _RequiredNameDialog(),
+        );
+        if (!mounted) return;
+        if (name == null || name.trim().isEmpty) {
+          throw StateError('A display name is required to continue.');
+        }
+        await client.profile.update(
+          displayName: name.trim(),
+          onboardingComplete: true,
+        );
+      }
+      if (mounted) setState(() => _profileReady = true);
+    } catch (error) {
+      if (mounted) setState(() => _profileSetupError = '$error');
+    } finally {
+      _profileSetupInProgress = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return _isSignedIn
-        ? widget.child
-        : Scaffold(
-            body: MagicDotPattern(
-              dotColor: AppColors.line.withValues(alpha: 0.6),
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: MagicBlurFade(
-                      child: SurfaceCard(
-                        padding: const EdgeInsets.all(28),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const AppLogo(),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Know Your Money.\nTrack Your Dues.',
-                              style: Theme.of(context).textTheme.headlineLarge,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Sign in with your email to access your personal student ledger, Udhar tracker, and AI coach.',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: 20),
-                            SignInWidget(
-                              client: client,
-                              onAuthenticated: () {
-                                context.showSnackBar(
-                                  message: 'Welcome back to SpendWise AI.',
-                                  backgroundColor: colors.primaryContainer,
-                                  foregroundColor: colors.onPrimaryContainer,
-                                );
-                              },
-                              onError: (error) {
-                                context.showSnackBar(
-                                  message: 'Authentication failed: $error',
-                                  backgroundColor: colors.errorContainer,
-                                  foregroundColor: colors.onErrorContainer,
-                                );
-                              },
-                            ),
-                          ],
-                        ),
+    if (_isSignedIn) {
+      if (_profileReady) return widget.child;
+      return Scaffold(
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: SurfaceCard(
+                child: _profileSetupError == null
+                    ? const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularProgressIndicator(),
+                          SizedBox(height: 16),
+                          Text('Setting up your account…'),
+                        ],
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Could not finish setting up your account.',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(_profileSetupError!),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: _ensureProfileSetup,
+                            child: const Text('Try again'),
+                          ),
+                        ],
                       ),
-                    ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      body: MagicDotPattern(
+        dotColor: AppColors.line.withValues(alpha: 0.6),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: MagicBlurFade(
+                child: SurfaceCard(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppLogo(),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Know Your Money.\nTrack Your Dues.',
+                        style: Theme.of(context).textTheme.headlineLarge,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Sign in with your email to access your personal student ledger, Udhar tracker, and AI coach.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 20),
+                      SignInWidget(
+                        client: client,
+                        onAuthenticated: () {
+                          context.showSnackBar(
+                            message: 'Welcome back to SpendWise AI.',
+                            backgroundColor: colors.primaryContainer,
+                            foregroundColor: colors.onPrimaryContainer,
+                          );
+                          _ensureProfileSetup();
+                        },
+                        onError: (error) {
+                          context.showSnackBar(
+                            message: 'Authentication failed: $error',
+                            backgroundColor: colors.errorContainer,
+                            foregroundColor: colors.onErrorContainer,
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          );
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RequiredNameDialog extends StatefulWidget {
+  const _RequiredNameDialog();
+
+  @override
+  State<_RequiredNameDialog> createState() => _RequiredNameDialogState();
+}
+
+class _RequiredNameDialogState extends State<_RequiredNameDialog> {
+  final _name = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: const Text('What should we call you?'),
+        content: TextField(
+          controller: _name,
+          autofocus: true,
+          maxLength: 60,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            labelText: 'Your name',
+            errorText: _error,
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: _submit,
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _submit() {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'Enter your name to continue.');
+      return;
+    }
+    Navigator.pop(context, name);
   }
 }
 

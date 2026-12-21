@@ -56,6 +56,7 @@ void main() {
     (sessionBuilder, endpoints) {
       final userA = '11111111-1111-4111-8111-111111111111';
       final userB = '22222222-2222-4222-8222-222222222222';
+      final userC = '33333333-3333-4333-8333-333333333333';
 
       final authA = sessionBuilder.copyWith(
         authentication: AuthenticationOverride.authenticationInfo(
@@ -66,6 +67,12 @@ void main() {
       final authB = sessionBuilder.copyWith(
         authentication: AuthenticationOverride.authenticationInfo(
           userB,
+          {},
+        ),
+      );
+      final authC = sessionBuilder.copyWith(
+        authentication: AuthenticationOverride.authenticationInfo(
+          userC,
           {},
         ),
       );
@@ -203,6 +210,48 @@ void main() {
           final summaryB = await endpoints.debt.summary(authB);
           expect(summaryB.receivableMinor, 0);
           expect(summaryB.payableMinor, 0);
+        },
+      );
+
+      test(
+        'when a group member updates their profile name then group balances use the current name',
+        () async {
+          var detail = await endpoints.group.createGroup(
+            authC,
+            name: 'Profile name sync',
+          );
+          detail = await endpoints.group.addMember(
+            authC,
+            groupId: detail.group.id!,
+            displayName: 'Guest',
+          );
+          final ownerId = detail.members.first.id!;
+          final guestId = detail.members.last.id!;
+
+          await endpoints.profile.update(
+            authC,
+            displayName: 'Mina Patel',
+          );
+          detail = await endpoints.group.getGroup(authC, detail.group.id!);
+
+          expect(
+            detail.members
+                .firstWhere((member) => member.id == ownerId)
+                .displayName,
+            'Mina Patel',
+          );
+          expect(
+            detail.members
+                .firstWhere((member) => member.id == guestId)
+                .displayName,
+            'Guest',
+          );
+          expect(
+            detail.balances
+                .firstWhere((balance) => balance.memberId == ownerId)
+                .displayName,
+            'Mina Patel',
+          );
         },
       );
 

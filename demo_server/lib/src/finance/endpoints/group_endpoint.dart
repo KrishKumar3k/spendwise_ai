@@ -395,8 +395,27 @@ class GroupEndpoint extends Endpoint {
       session,
       where: (t) => t.groupId.equals(groupId),
     );
-    members.sort((a, b) => a.joinedAt.compareTo(b.joinedAt));
-    return members;
+    final userIds = members.map((member) => member.userId).nonNulls.toSet();
+    if (userIds.isEmpty) {
+      members.sort((a, b) => a.joinedAt.compareTo(b.joinedAt));
+      return members;
+    }
+    final profiles = await UserProfile.db.find(
+      session,
+      where: (t) => t.userId.inSet(userIds),
+    );
+    final displayNames = {
+      for (final profile in profiles) profile.userId: profile.displayName,
+    };
+    final currentMembers = members.map((member) {
+      final currentName = member.userId == null
+          ? null
+          : displayNames[member.userId];
+      if (currentName == null || currentName.trim().isEmpty) return member;
+      return member.copyWith(displayName: currentName);
+    }).toList();
+    currentMembers.sort((a, b) => a.joinedAt.compareTo(b.joinedAt));
+    return currentMembers;
   }
 
   Future<SpendGroup> _authorizedGroup(
