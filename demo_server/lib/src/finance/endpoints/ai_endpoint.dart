@@ -399,6 +399,14 @@ Keep the body under 30 words and reference one real number.
         .map((c) => c.name)
         .toList();
     final service = _aiService(session);
+    if (!service.isConfigured) {
+      return ReceiptScanResult(
+        items: const [],
+        confidence: 0,
+        rawText:
+            'Receipt OCR requires GEMINI_API_KEY / geminiApiKey to be configured on the server.',
+      );
+    }
     final result = await service.scanReceipt(
       base64Image: base64Image,
       mimeType: mimeType,
@@ -409,7 +417,7 @@ Keep the body under 30 words and reference one real number.
           items: const [],
           confidence: 0,
           rawText:
-              'Receipt reading is unavailable. Add the GEMINI_API_KEY to enable OCR, or enter the expense manually.',
+              'Could not extract receipt details from this image. Please try a clearer photo or enter the amount manually.',
         );
   }
 
@@ -440,7 +448,10 @@ Keep the body under 30 words and reference one real number.
   AiService _aiService(Session session) {
     final envKey = Platform.environment['GEMINI_API_KEY'];
     final passwordKey = session.serverpod.getPassword('geminiApiKey');
-    return AiService(apiKey: envKey ?? passwordKey);
+    return AiService(
+      apiKey: envKey ?? passwordKey,
+      onLog: (msg) => session.log(msg, level: LogLevel.warning),
+    );
   }
 
   Future<String> _context(Session session, UuidValue userId) async {

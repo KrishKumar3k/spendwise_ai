@@ -86,7 +86,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
 
   Future<void> _scanReceipt() async {
     final picker = ImagePicker();
-    final file = await picker.pickImage(source: ImageSource.gallery);
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
     if (file == null) return;
     setState(() {
       _scanning = true;
@@ -94,11 +98,31 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     });
     try {
       final bytes = await file.readAsBytes();
+      final lowerName = file.name.toLowerCase();
+      final mimeType =
+          file.mimeType ??
+          (lowerName.endsWith('.png')
+              ? 'image/png'
+              : lowerName.endsWith('.webp')
+              ? 'image/webp'
+              : 'image/jpeg');
       final result = await client.ai.scanReceipt(
         base64Image: base64Encode(bytes),
-        mimeType: file.mimeType ?? 'image/jpeg',
+        mimeType: mimeType,
       );
       if (!mounted) return;
+      final nothingExtracted =
+          result.confidence == 0 &&
+          result.amountMinor == null &&
+          (result.merchant == null || result.merchant!.isEmpty);
+      if (nothingExtracted) {
+        setState(() {
+          _error =
+              result.rawText ??
+              'Could not extract receipt details. Try a clearer photo or enter manually.';
+        });
+        return;
+      }
       setState(() {
         if (result.amountMinor != null) {
           _amount.text = (result.amountMinor! / 100).toStringAsFixed(2);
