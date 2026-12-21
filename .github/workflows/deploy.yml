@@ -50,6 +50,15 @@ jobs:
           # on the PATH of a GitHub runner.
           echo "${XDG_STATE_HOME:-$HOME/.local/state}/Dart/install/bin" >> "$GITHUB_PATH"
 
+      - name: Verify Serverpod Cloud token
+        env:
+          SERVERPOD_CLOUD_TOKEN: ${{ secrets.SERVERPOD_CLOUD_TOKEN }}
+        run: |
+          if [ -z "$SERVERPOD_CLOUD_TOKEN" ]; then
+            echo "::error::Missing SERVERPOD_CLOUD_TOKEN. Add a valid Serverpod Cloud token as a repository Actions secret."
+            exit 1
+          fi
+
       - uses: serverpod/serverpod_cloud_deploy@v1
         with:
           token: ${{secrets.SERVERPOD_CLOUD_TOKEN}}
