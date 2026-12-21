@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
-import '../app/router.dart';
 import '../app/theme.dart';
 import '../client.dart';
 import '../widgets/editorial.dart';
@@ -20,8 +19,11 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   bool _isSignedIn = false;
   bool _profileReady = false;
+  bool _requiresName = false;
   bool _profileSetupInProgress = false;
   String? _profileSetupError;
+  String? _nameError;
+  final _nameController = TextEditingController();
 
   @override
   void initState() {
@@ -36,6 +38,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void dispose() {
     client.auth.authInfoListenable.removeListener(_updateSignedInState);
+    _nameController.dispose();
     super.dispose();
   }
 
@@ -45,7 +48,9 @@ class _SignInScreenState extends State<SignInScreen> {
       _isSignedIn = isSignedIn;
       if (!isSignedIn) {
         _profileReady = false;
+        _requiresName = false;
         _profileSetupError = null;
+        _nameError = null;
       }
     });
     if (isSignedIn) _scheduleProfileSetup();
@@ -72,25 +77,11 @@ class _SignInScreenState extends State<SignInScreen> {
       final currentName = profile.displayName.trim();
       if (currentName.isEmpty || currentName.toLowerCase() == 'student') {
         if (!mounted) return;
-        stage = 'Asking for your name';
-        final dialogContext = rootNavigatorKey.currentState?.overlay?.context;
-        if (dialogContext == null || !dialogContext.mounted) {
-          throw StateError('The app navigator is not ready.');
-        }
-        final name = await showDialog<String>(
-          context: dialogContext,
-          barrierDismissible: false,
-          builder: (context) => const _RequiredNameDialog(),
-        );
-        if (!mounted) return;
-        if (name == null || name.trim().isEmpty) {
-          throw StateError('A display name is required to continue.');
-        }
-        stage = 'Saving your name';
-        await client.profile.update(
-          displayName: name.trim(),
-          onboardingComplete: true,
-        );
+        setState(() {
+          _requiresName = true;
+          _nameError = null;
+        });
+        return;
       }
       if (mounted) setState(() => _profileReady = true);
     } catch (error, stackTrace) {
@@ -99,6 +90,43 @@ class _SignInScreenState extends State<SignInScreen> {
       if (mounted) setState(() => _profileSetupError = '$stage: $error');
     } finally {
       _profileSetupInProgress = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _saveRequiredName() async {
+    if (_profileSetupInProgress) return;
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _nameError = 'Enter your name to continue.');
+      return;
+    }
+
+    _profileSetupInProgress = true;
+    setState(() {
+      _nameError = null;
+      _profileSetupError = null;
+    });
+    try {
+      await client.profile.update(
+        displayName: name,
+        onboardingComplete: true,
+      );
+      if (mounted) {
+        setState(() {
+          _requiresName = false;
+          _profileReady = true;
+        });
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Account setup failed while Saving your name: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        setState(() => _profileSetupError = 'Saving your name: $error');
+      }
+    } finally {
+      _profileSetupInProgress = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -108,6 +136,74 @@ class _SignInScreenState extends State<SignInScreen> {
 
     if (_isSignedIn) {
       if (_profileReady) return widget.child;
+      if (_requiresName) {
+        return Scaffold(
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: SurfaceCard(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'What should we call you?',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Add your name to finish setting up your account.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 20),
+                      TextField(
+                        controller: _nameController,
+                        autofocus: true,
+                        enabled: !_profileSetupInProgress,
+                        maxLength: 60,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _saveRequiredName(),
+                        decoration: InputDecoration(
+                          labelText: 'Your name',
+                          errorText: _nameError,
+                        ),
+                      ),
+                      if (_profileSetupError != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _profileSetupError!,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(color: colors.error),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _profileSetupInProgress
+                            ? null
+                            : _saveRequiredName,
+                        child: _profileSetupInProgress
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Continue'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
       return Scaffold(
         body: Center(
           child: ConstrainedBox(
@@ -202,61 +298,6 @@ class _SignInScreenState extends State<SignInScreen> {
         ),
       ),
     );
-  }
-}
-
-class _RequiredNameDialog extends StatefulWidget {
-  const _RequiredNameDialog();
-
-  @override
-  State<_RequiredNameDialog> createState() => _RequiredNameDialogState();
-}
-
-class _RequiredNameDialogState extends State<_RequiredNameDialog> {
-  final _name = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      child: AlertDialog(
-        title: const Text('What should we call you?'),
-        content: TextField(
-          controller: _name,
-          autofocus: true,
-          maxLength: 60,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _submit(),
-          decoration: InputDecoration(
-            labelText: 'Your name',
-            errorText: _error,
-          ),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: _submit,
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _submit() {
-    final name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = 'Enter your name to continue.');
-      return;
-    }
-    Navigator.pop(context, name);
   }
 }
 
