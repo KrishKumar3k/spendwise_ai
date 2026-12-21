@@ -5,6 +5,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../../generated/protocol.dart';
 import '../services/finance_service.dart';
+import '../services/rate_limiter.dart';
 
 class GroupEndpoint extends Endpoint {
   Future<List<SpendGroup>> listGroups(Session session) async {
@@ -38,6 +39,7 @@ class GroupEndpoint extends Endpoint {
     required String name,
   }) async {
     final userId = requireUserId(session);
+    RateLimiter.check(userId, 'group.join', maxRequests: 10);
     final profile = await ensureProfile(session, userId);
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
@@ -71,6 +73,7 @@ class GroupEndpoint extends Endpoint {
     required String inviteCode,
   }) async {
     final userId = requireUserId(session);
+    RateLimiter.check(userId, 'group.join', maxRequests: 10);
     final profile = await ensureProfile(session, userId);
     final code = inviteCode.trim().toUpperCase();
     final group = await SpendGroup.db.findFirstRow(
@@ -294,32 +297,37 @@ class GroupEndpoint extends Endpoint {
         'Only the owner can delete',
       );
     }
-    final expenses = await SharedExpense.db.find(
-      session,
-      where: (t) => t.groupId.equals(groupId),
-    );
-    for (final expense in expenses) {
-      final shares = await ExpenseShare.db.find(
+    await session.db.transaction((tx) async {
+      final expenses = await SharedExpense.db.find(
         session,
-        where: (t) => t.expenseId.equals(expense.id!),
+        where: (t) => t.groupId.equals(groupId),
+        transaction: tx,
       );
-      for (final share in shares) {
-        await ExpenseShare.db.deleteRow(session, share);
+      final expenseIds = expenses.map((e) => e.id!).toSet();
+      if (expenseIds.isNotEmpty) {
+        await ExpenseShare.db.deleteWhere(
+          session,
+          where: (t) => t.expenseId.inSet(expenseIds),
+          transaction: tx,
+        );
       }
-      await SharedExpense.db.deleteRow(session, expense);
-    }
-    final settlements = await GroupSettlement.db.find(
-      session,
-      where: (t) => t.groupId.equals(groupId),
-    );
-    for (final settlement in settlements) {
-      await GroupSettlement.db.deleteRow(session, settlement);
-    }
-    final members = await _members(session, groupId);
-    for (final member in members) {
-      await GroupMember.db.deleteRow(session, member);
-    }
-    await SpendGroup.db.deleteRow(session, group);
+      await SharedExpense.db.deleteWhere(
+        session,
+        where: (t) => t.groupId.equals(groupId),
+        transaction: tx,
+      );
+      await GroupSettlement.db.deleteWhere(
+        session,
+        where: (t) => t.groupId.equals(groupId),
+        transaction: tx,
+      );
+      await GroupMember.db.deleteWhere(
+        session,
+        where: (t) => t.groupId.equals(groupId),
+        transaction: tx,
+      );
+      await SpendGroup.db.deleteRow(session, group, transaction: tx);
+    });
   }
 
   Future<GroupDetail> _buildDetail(
@@ -339,16 +347,19 @@ class GroupEndpoint extends Endpoint {
     settlements.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     final net = <int, int>{for (final member in members) member.id!: 0};
+    final expenseIds = expenses.map((e) => e.id!).toSet();
+    final allShares = expenseIds.isEmpty
+        ? const <ExpenseShare>[]
+        : await ExpenseShare.db.find(
+            session,
+            where: (t) => t.expenseId.inSet(expenseIds),
+          );
     for (final expense in expenses) {
       net[expense.paidByMemberId] =
           (net[expense.paidByMemberId] ?? 0) + expense.amountMinor;
-      final shares = await ExpenseShare.db.find(
-        session,
-        where: (t) => t.expenseId.equals(expense.id!),
-      );
-      for (final share in shares) {
-        net[share.memberId] = (net[share.memberId] ?? 0) - share.amountMinor;
-      }
+    }
+    for (final share in allShares) {
+      net[share.memberId] = (net[share.memberId] ?? 0) - share.amountMinor;
     }
     for (final settlement in settlements) {
       net[settlement.fromMemberId] =

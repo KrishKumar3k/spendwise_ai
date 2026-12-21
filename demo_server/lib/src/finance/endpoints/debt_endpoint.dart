@@ -2,6 +2,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../../generated/protocol.dart';
 import '../services/finance_service.dart';
+import '../services/rate_limiter.dart';
 
 class DebtEndpoint extends Endpoint {
   Future<List<DebtRecord>> list(
@@ -65,21 +66,30 @@ class DebtEndpoint extends Endpoint {
     DateTime? dueDate,
   }) async {
     final userId = requireUserId(session);
+    RateLimiter.check(userId, 'debt.create', maxRequests: 60);
     await ensureProfile(session, userId);
     final trimmedName = personName.trim();
-    if (trimmedName.isEmpty) {
-      throw ArgumentError.value(personName, 'personName', 'Cannot be empty');
+    if (trimmedName.isEmpty || trimmedName.length > 100) {
+      throw ArgumentError.value(
+        personName,
+        'personName',
+        'Must be between 1 and 100 characters',
+      );
     }
-    if (principalMinor <= 0) {
+    if (principalMinor <= 0 || principalMinor > maxAmountMinor) {
       throw ArgumentError.value(
         principalMinor,
         'principalMinor',
-        'Must be positive',
+        'Must be between 1 and $maxAmountMinor',
       );
     }
     final trimmedReason = reason.trim();
-    if (trimmedReason.isEmpty) {
-      throw ArgumentError.value(reason, 'reason', 'Cannot be empty');
+    if (trimmedReason.isEmpty || trimmedReason.length > 200) {
+      throw ArgumentError.value(
+        reason,
+        'reason',
+        'Must be between 1 and 200 characters',
+      );
     }
 
     final now = DateTime.now().toUtc();

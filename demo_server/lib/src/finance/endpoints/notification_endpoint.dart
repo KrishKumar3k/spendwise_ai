@@ -54,12 +54,11 @@ class NotificationEndpoint extends Endpoint {
       session,
       where: (t) => t.userId.equals(userId) & t.isRead.equals(false),
     );
-    for (final notification in notifications) {
-      await AppNotification.db.updateRow(
-        session,
-        notification.copyWith(isRead: true),
-      );
-    }
+    if (notifications.isEmpty) return;
+    await AppNotification.db.update(
+      session,
+      notifications.map((n) => n.copyWith(isRead: true)).toList(),
+    );
   }
 
   Future<void> delete(Session session, int notificationId) async {

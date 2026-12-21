@@ -204,7 +204,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider);
     final profile = ref.watch(profileProvider).value;
-    final currency = profile?.currencyCode ?? 'USD';
+    final currency = profile?.currencyCode ?? 'INR';
     final filtered =
         categories.value
             ?.where(
@@ -417,7 +417,10 @@ class _TypeToggle extends StatelessWidget {
       ),
       child: Row(
         children: [
-          for (final type in TransactionType.values)
+          for (final type in const [
+            TransactionType.expense,
+            TransactionType.income,
+          ])
             Expanded(
               child: InkWell(
                 onTap: () => onChanged(type),

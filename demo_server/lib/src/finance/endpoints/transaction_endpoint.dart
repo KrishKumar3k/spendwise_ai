@@ -2,6 +2,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../../generated/protocol.dart';
 import '../services/finance_service.dart';
+import '../services/rate_limiter.dart';
 
 class TransactionEndpoint extends Endpoint {
   Future<List<SpendTransaction>> list(
@@ -57,6 +58,7 @@ class TransactionEndpoint extends Endpoint {
     String? note,
   }) async {
     final userId = requireUserId(session);
+    RateLimiter.check(userId, 'transaction.create', maxRequests: 60);
     await ensureProfile(session, userId);
     return createTransactionRecord(
       session,

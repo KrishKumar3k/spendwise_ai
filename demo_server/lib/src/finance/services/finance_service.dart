@@ -185,15 +185,25 @@ Future<List<SpendTransaction>> transactionsFor(
   return transactions;
 }
 
+const int maxAmountMinor = 100000000000; // ₹100 crore upper bound
+
 Future<List<SpendTransaction>> monthTransactions(
   Session session,
   UuidValue userId,
   String monthKey,
 ) async {
-  final transactions = await transactionsFor(session, userId);
-  return transactions
-      .where((transaction) => isInMonth(transaction.occurredAt, monthKey))
-      .toList();
+  final start = monthStart(monthKey);
+  final end = monthEnd(monthKey);
+  final transactions = await SpendTransaction.db.find(
+    session,
+    where: (t) =>
+        t.userId.equals(userId) &
+        (t.occurredAt >= start) &
+        (t.occurredAt < end),
+    limit: 5000,
+  );
+  transactions.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+  return transactions;
 }
 
 Map<int?, int> spentByCategory(List<SpendTransaction> transactions) {
@@ -627,12 +637,26 @@ Future<SpendTransaction> createTransactionRecord(
   String? note,
   Transaction? dbTransaction,
 }) async {
-  if (amountMinor <= 0) {
-    throw ArgumentError.value(amountMinor, 'amountMinor', 'Must be positive');
+  if (amountMinor <= 0 || amountMinor > maxAmountMinor) {
+    throw ArgumentError.value(
+      amountMinor,
+      'amountMinor',
+      'Must be between 1 and $maxAmountMinor',
+    );
   }
   final trimmed = description.trim();
-  if (trimmed.isEmpty) {
-    throw ArgumentError.value(description, 'description', 'Cannot be empty');
+  if (trimmed.isEmpty || trimmed.length > 200) {
+    throw ArgumentError.value(
+      description,
+      'description',
+      'Must be between 1 and 200 characters',
+    );
+  }
+  if (merchant != null && merchant.trim().length > 120) {
+    throw ArgumentError.value(merchant, 'merchant', 'Max 120 characters');
+  }
+  if (note != null && note.trim().length > 500) {
+    throw ArgumentError.value(note, 'note', 'Max 500 characters');
   }
 
   Future<SpendTransaction> run(Transaction tx) async {
@@ -748,12 +772,20 @@ Future<SpendTransaction> updateTransactionRecord(
   String? note,
 }) async {
   final nextAmount = amountMinor ?? existing.amountMinor;
-  if (nextAmount <= 0) {
-    throw ArgumentError.value(nextAmount, 'amountMinor', 'Must be positive');
+  if (nextAmount <= 0 || nextAmount > maxAmountMinor) {
+    throw ArgumentError.value(
+      nextAmount,
+      'amountMinor',
+      'Must be between 1 and $maxAmountMinor',
+    );
   }
   final nextDescription = (description ?? existing.description).trim();
-  if (nextDescription.isEmpty) {
-    throw ArgumentError.value(description, 'description', 'Cannot be empty');
+  if (nextDescription.isEmpty || nextDescription.length > 200) {
+    throw ArgumentError.value(
+      description,
+      'description',
+      'Must be between 1 and 200 characters',
+    );
   }
   final nextType = type ?? existing.type;
   final nextWalletId = walletId ?? existing.walletId;

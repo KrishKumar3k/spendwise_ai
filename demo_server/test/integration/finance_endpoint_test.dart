@@ -1,5 +1,7 @@
 import 'package:demo_server/src/finance/services/finance_service.dart';
+import 'package:demo_server/src/finance/services/rate_limiter.dart';
 import 'package:demo_server/src/generated/protocol.dart';
+import 'package:serverpod/serverpod.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
@@ -27,6 +29,24 @@ void main() {
         expect(settlements[1].fromMemberId, 3);
         expect(settlements[1].toMemberId, 1);
         expect(settlements[1].amountMinor, 20000);
+      },
+    );
+  });
+
+  group('Given RateLimiter', () {
+    test(
+      'when requests exceed maxRequests within window then throws ArgumentError',
+      () {
+        final user = UuidValue.fromString(
+          '33333333-3333-4333-8333-333333333333',
+        );
+        for (var i = 0; i < 3; i++) {
+          RateLimiter.check(user, 'test.action', maxRequests: 3);
+        }
+        expect(
+          () => RateLimiter.check(user, 'test.action', maxRequests: 3),
+          throwsArgumentError,
+        );
       },
     );
   });
