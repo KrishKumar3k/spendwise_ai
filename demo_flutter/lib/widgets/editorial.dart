@@ -25,18 +25,13 @@ class AppLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: compact ? 32 : 40,
-          height: compact ? 32 : 40,
-          decoration: BoxDecoration(
-            color: AppColors.acid,
-            borderRadius: BorderRadius.circular(compact ? 9 : 12),
-            border: Border.all(color: ink, width: 1.3),
-          ),
-          alignment: Alignment.center,
-          child: CustomPaint(
-            size: Size(compact ? 16 : 20, compact ? 16 : 20),
-            painter: _SpendMarkPainter(ink),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(compact ? 10 : 12),
+          child: Image.asset(
+            'assets/images/logo.png',
+            width: compact ? 34 : 42,
+            height: compact ? 34 : 42,
+            fit: BoxFit.cover,
           ),
         ),
         if (!iconOnly) ...[
@@ -53,35 +48,6 @@ class AppLogo extends StatelessWidget {
       ],
     );
   }
-}
-
-class _SpendMarkPainter extends CustomPainter {
-  _SpendMarkPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round;
-    final path = Path()
-      ..moveTo(size.width * 0.1, size.height * 0.72)
-      ..lineTo(size.width * 0.38, size.height * 0.44)
-      ..lineTo(size.width * 0.58, size.height * 0.6)
-      ..lineTo(size.width * 0.9, size.height * 0.2);
-    canvas.drawPath(path, paint);
-    canvas.drawCircle(
-      Offset(size.width * 0.9, size.height * 0.2),
-      2.4,
-      Paint()..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _SpendMarkPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 class EditorialHeader extends StatelessWidget {

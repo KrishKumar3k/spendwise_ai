@@ -398,7 +398,7 @@ class _DebtRecordTile extends ConsumerWidget {
           const SizedBox(width: 8),
           TextButton(
             onPressed: () => showRepaymentSheet(context, ref, record, currency),
-            child: const Text('Repay'),
+            child: Text(isLent ? 'Received' : 'Repay'),
           ),
         ],
         IconButton(
@@ -690,6 +690,7 @@ class _RepaymentSheetState extends ConsumerState<_RepaymentSheet> {
   @override
   Widget build(BuildContext context) {
     final remaining = widget.record.principalMinor - widget.record.repaidMinor;
+    final isLent = widget.record.direction == DebtDirection.lent;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -702,7 +703,9 @@ class _RepaymentSheetState extends ConsumerState<_RepaymentSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Record repayment · ${widget.record.personName}',
+            isLent
+                ? 'Record received · ${widget.record.personName}'
+                : 'Record repayment · ${widget.record.personName}',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 6),
@@ -714,7 +717,9 @@ class _RepaymentSheetState extends ConsumerState<_RepaymentSheet> {
           TextField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Repayment amount'),
+            decoration: InputDecoration(
+              labelText: isLent ? 'Amount received' : 'Repayment amount',
+            ),
           ),
           const SizedBox(height: 10),
           TextField(
@@ -733,7 +738,11 @@ class _RepaymentSheetState extends ConsumerState<_RepaymentSheet> {
             width: double.infinity,
             child: FilledButton(
               onPressed: _saving ? null : _submit,
-              child: Text(_saving ? 'Recording...' : 'Confirm repayment'),
+              child: Text(
+                _saving
+                    ? 'Recording...'
+                    : (isLent ? 'Confirm received' : 'Confirm repayment'),
+              ),
             ),
           ),
         ],
