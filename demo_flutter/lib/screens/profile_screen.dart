@@ -12,6 +12,7 @@ import '../app/providers.dart';
 import '../app/theme.dart';
 import '../client.dart';
 import '../widgets/editorial.dart';
+import 'group_dialogs.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -577,87 +578,17 @@ Future<void> _showWalletSheet(BuildContext context, WidgetRef ref) async {
 }
 
 Future<void> _showGroupSheet(BuildContext context, WidgetRef ref) async {
-  final name = TextEditingController();
-  final groupId = await showDialog<int>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Create a group'),
-      content: TextField(
-        controller: name,
-        decoration: const InputDecoration(labelText: 'Group name'),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () async {
-            if (name.text.trim().isEmpty) return;
-            try {
-              final detail = await client.group.createGroup(
-                name: name.text.trim(),
-              );
-              if (context.mounted) Navigator.pop(context, detail.group.id);
-            } catch (error) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Could not create group: $error')),
-                );
-              }
-            }
-          },
-          child: const Text('Create'),
-        ),
-      ],
-    ),
-  );
-  name.dispose();
-  if (groupId != null && context.mounted) {
+  final detail = await showCreateGroupDialog(context);
+  if (detail != null && context.mounted) {
     refreshSocialData(ref);
-    context.push('/profile/groups/$groupId');
+    context.push('/profile/groups/${detail.group.id}');
   }
 }
 
 Future<void> _showJoinGroupDialog(BuildContext context, WidgetRef ref) async {
-  final code = TextEditingController();
-  final groupId = await showDialog<int>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Join a group'),
-      content: TextField(
-        controller: code,
-        textCapitalization: TextCapitalization.characters,
-        decoration: const InputDecoration(labelText: 'Invite code'),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () async {
-            try {
-              final detail = await client.group.joinGroup(
-                inviteCode: code.text.trim(),
-              );
-              if (context.mounted) Navigator.pop(context, detail.group.id);
-            } catch (error) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Could not join group: $error')),
-                );
-              }
-            }
-          },
-          child: const Text('Join'),
-        ),
-      ],
-    ),
-  );
-  code.dispose();
-  if (groupId != null && context.mounted) {
+  final detail = await showJoinGroupDialog(context);
+  if (detail != null && context.mounted) {
     refreshSocialData(ref);
-    context.push('/profile/groups/$groupId');
+    context.push('/profile/groups/${detail.group.id}');
   }
 }
