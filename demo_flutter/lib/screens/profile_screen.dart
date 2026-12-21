@@ -2,6 +2,8 @@ import 'package:demo_client/demo_client.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart'
     hide UserProfile;
 
@@ -117,45 +119,91 @@ class ProfileScreen extends ConsumerWidget {
                                       padding: const EdgeInsets.only(
                                         bottom: 10,
                                       ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 40,
-                                            height: 40,
-                                            decoration: BoxDecoration(
-                                              color: AppColors.lilac.withValues(
-                                                alpha: 0.35,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(11),
-                                            ),
-                                            child: const Icon(
-                                              Icons.groups_2_outlined,
-                                              size: 20,
-                                            ),
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
                                           ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
+                                          onTap: () => context.push(
+                                            '/profile/groups/${group.id}',
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(6),
+                                            child: Row(
                                               children: [
-                                                Text(
-                                                  group.name,
-                                                  style: Theme.of(
-                                                    context,
-                                                  ).textTheme.titleMedium,
+                                                Container(
+                                                  width: 40,
+                                                  height: 40,
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.lilac
+                                                        .withValues(
+                                                          alpha: 0.35,
+                                                        ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          11,
+                                                        ),
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.groups_2_outlined,
+                                                    size: 20,
+                                                  ),
                                                 ),
-                                                Text(
-                                                  'Invite ${group.inviteCode}',
-                                                  style: Theme.of(
-                                                    context,
-                                                  ).textTheme.bodySmall,
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        group.name,
+                                                        style: Theme.of(
+                                                          context,
+                                                        ).textTheme.titleMedium,
+                                                      ),
+                                                      Text(
+                                                        'Invite code · ${group.inviteCode}',
+                                                        style: Theme.of(
+                                                          context,
+                                                        ).textTheme.bodySmall,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                IconButton(
+                                                  tooltip: 'Copy invite code',
+                                                  onPressed: () async {
+                                                    await Clipboard.setData(
+                                                      ClipboardData(
+                                                        text: group.inviteCode,
+                                                      ),
+                                                    );
+                                                    if (context.mounted) {
+                                                      ScaffoldMessenger.of(
+                                                        context,
+                                                      ).showSnackBar(
+                                                        const SnackBar(
+                                                          content: Text(
+                                                            'Invite code copied.',
+                                                          ),
+                                                        ),
+                                                      );
+                                                    }
+                                                  },
+                                                  icon: const Icon(
+                                                    Icons.copy_rounded,
+                                                    size: 18,
+                                                  ),
+                                                ),
+                                                const Icon(
+                                                  Icons.chevron_right_rounded,
                                                 ),
                                               ],
                                             ),
                                           ),
-                                        ],
+                                        ),
                                       ),
                                     ),
                                 ],
@@ -530,7 +578,7 @@ Future<void> _showWalletSheet(BuildContext context, WidgetRef ref) async {
 
 Future<void> _showGroupSheet(BuildContext context, WidgetRef ref) async {
   final name = TextEditingController();
-  await showDialog<void>(
+  final groupId = await showDialog<int>(
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('Create a group'),
@@ -546,20 +594,34 @@ Future<void> _showGroupSheet(BuildContext context, WidgetRef ref) async {
         FilledButton(
           onPressed: () async {
             if (name.text.trim().isEmpty) return;
-            await client.group.createGroup(name: name.text.trim());
-            refreshSocialData(ref);
-            if (context.mounted) Navigator.pop(context);
+            try {
+              final detail = await client.group.createGroup(
+                name: name.text.trim(),
+              );
+              if (context.mounted) Navigator.pop(context, detail.group.id);
+            } catch (error) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Could not create group: $error')),
+                );
+              }
+            }
           },
           child: const Text('Create'),
         ),
       ],
     ),
   );
+  name.dispose();
+  if (groupId != null && context.mounted) {
+    refreshSocialData(ref);
+    context.push('/profile/groups/$groupId');
+  }
 }
 
 Future<void> _showJoinGroupDialog(BuildContext context, WidgetRef ref) async {
   final code = TextEditingController();
-  await showDialog<void>(
+  final groupId = await showDialog<int>(
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('Join a group'),
@@ -575,13 +637,27 @@ Future<void> _showJoinGroupDialog(BuildContext context, WidgetRef ref) async {
         ),
         FilledButton(
           onPressed: () async {
-            await client.group.joinGroup(inviteCode: code.text.trim());
-            refreshSocialData(ref);
-            if (context.mounted) Navigator.pop(context);
+            try {
+              final detail = await client.group.joinGroup(
+                inviteCode: code.text.trim(),
+              );
+              if (context.mounted) Navigator.pop(context, detail.group.id);
+            } catch (error) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Could not join group: $error')),
+                );
+              }
+            }
           },
           child: const Text('Join'),
         ),
       ],
     ),
   );
+  code.dispose();
+  if (groupId != null && context.mounted) {
+    refreshSocialData(ref);
+    context.push('/profile/groups/$groupId');
+  }
 }

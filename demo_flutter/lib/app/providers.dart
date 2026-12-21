@@ -80,6 +80,10 @@ final groupsProvider = FutureProvider<List<SpendGroup>>(
   (ref) => client.group.listGroups(),
 );
 
+final groupDetailProvider = FutureProvider.family<GroupDetail, int>(
+  (ref, groupId) => client.group.getGroup(groupId),
+);
+
 final notificationsProvider = FutureProvider<List<AppNotification>>(
   (ref) => client.notification.list(limit: 30),
 );
@@ -125,4 +129,9 @@ void refreshSocialData(WidgetRef ref) {
   ref.invalidate(groupsProvider);
   ref.invalidate(notificationsProvider);
   ref.invalidate(unreadNotificationsProvider);
+}
+
+void refreshGroupData(WidgetRef ref, int groupId) {
+  ref.invalidate(groupsProvider);
+  ref.invalidate(groupDetailProvider(groupId));
 }

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../screens/app_scaffold.dart';
 import '../screens/assistant_screen.dart';
 import '../screens/dashboard_screen.dart';
+import '../screens/group_detail_screen.dart';
 import '../screens/plan_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/transactions_screen.dart';
@@ -60,6 +61,14 @@ final appRouter = GoRouter(
             GoRoute(
               path: '/profile',
               builder: (context, state) => const ProfileScreen(),
+              routes: [
+                GoRoute(
+                  path: 'groups/:groupId',
+                  builder: (context, state) => GroupDetailScreen(
+                    groupId: int.parse(state.pathParameters['groupId']!),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

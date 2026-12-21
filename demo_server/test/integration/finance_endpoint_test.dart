@@ -284,6 +284,54 @@ void main() {
           expect(detail.suggestedSettlements, hasLength(2));
         },
       );
+
+      test(
+        'when adding custom shares for selected members then balances reflect those shares',
+        () async {
+          var detail = await endpoints.group.createGroup(
+            authA,
+            name: 'Custom split test',
+          );
+          detail = await endpoints.group.addMember(
+            authA,
+            groupId: detail.group.id!,
+            displayName: 'B',
+          );
+          detail = await endpoints.group.addMember(
+            authA,
+            groupId: detail.group.id!,
+            displayName: 'C',
+          );
+
+          final memberA = detail.members[0].id!;
+          final memberB = detail.members[1].id!;
+          final memberC = detail.members[2].id!;
+          detail = await endpoints.group.addExpense(
+            authA,
+            groupId: detail.group.id!,
+            paidByMemberId: memberA,
+            description: 'Custom shared bill',
+            amountMinor: 1001,
+            participantMemberIds: [memberA, memberB],
+            customShares: {memberA: 251, memberB: 750},
+          );
+
+          expect(
+            detail.balances.firstWhere((b) => b.memberId == memberA).netMinor,
+            750,
+          );
+          expect(
+            detail.balances.firstWhere((b) => b.memberId == memberB).netMinor,
+            -750,
+          );
+          expect(
+            detail.balances.firstWhere((b) => b.memberId == memberC).netMinor,
+            0,
+          );
+          expect(detail.suggestedSettlements, hasLength(1));
+          expect(detail.suggestedSettlements.single.amountMinor, 750);
+        },
+      );
     },
     rollbackDatabase: RollbackDatabase.disabled,
   );
