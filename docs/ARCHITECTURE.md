@@ -17,7 +17,7 @@ SpendWise AI is a full-stack student personal finance platform built with **Flut
 - **Auth & Profile**: Serverpod Email IDP (one-time code), JWT token manager, per-user profile & multi-wallet setup.
 - **Transactions**: Income, Expense, Refund, and Wallet-to-Wallet Transfer (transfers do not inflate income/expense).
 - **Udhar (Personal Debts)**: Lent (`receivable`) and Borrowed (`payable`) records with partial repayments, overpayment guards, overdue status, and people-wise profiles.
-- **Group Expense Splitting**: Dashboard and Profile provide entry points for creating/joining groups and opening shared bills; group detail supports adding members and shared expenses with equal/custom splits, reviewing balances, and recording settlements. Deterministic greedy minimum-transfer suggestions use `computeMinimumSettlements`.
+- **Group Expense Splitting**: Dashboard and Profile provide entry points for creating/joining groups and opening shared bills; group detail supports adding members and shared expenses with equal/custom splits, reviewing balances, and recording settlements. Account-backed members display their current profile name, while manually added guests keep their group-specific name. Deterministic greedy minimum-transfer suggestions use `computeMinimumSettlements`.
 - **Planning & Student Finance**: Category budgets, recurring bills with duplicate prevention, subscriptions, and savings goals.
 - **AI Coach & Receipt OCR**: Server-side `AiService` (Gemini `gemini-2.5-flash` with deterministic fallbacks) grounded in the user's real financial snapshot.
 - **Cash Flow Forecast**: Baseline projection using logged burn rate, unpaid bills, active subscriptions, and separate Udhar dues.

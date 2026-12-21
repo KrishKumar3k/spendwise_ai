@@ -127,6 +127,7 @@ void refreshDebtData(WidgetRef ref) {
 
 void refreshSocialData(WidgetRef ref) {
   ref.invalidate(groupsProvider);
+  ref.invalidate(groupDetailProvider);
   ref.invalidate(notificationsProvider);
   ref.invalidate(unreadNotificationsProvider);
 }

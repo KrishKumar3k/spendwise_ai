@@ -496,6 +496,7 @@ Future<void> _showProfileSheet(
                       onboardingComplete: true,
                     );
                     refreshFinancialData(ref);
+                    refreshSocialData(ref);
                     if (context.mounted) Navigator.pop(context);
                   },
                   child: const Text('Save profile'),
