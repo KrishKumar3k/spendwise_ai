@@ -28,9 +28,7 @@ class _SignInScreenState extends State<SignInScreen> {
     client.auth.authInfoListenable.addListener(_updateSignedInState);
     _isSignedIn = client.auth.isAuthenticated;
     if (_isSignedIn) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _ensureProfileSetup();
-      });
+      _scheduleProfileSetup();
     }
   }
 
@@ -49,7 +47,13 @@ class _SignInScreenState extends State<SignInScreen> {
         _profileSetupError = null;
       }
     });
-    if (isSignedIn) _ensureProfileSetup();
+    if (isSignedIn) _scheduleProfileSetup();
+  }
+
+  void _scheduleProfileSetup() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _ensureProfileSetup();
+    });
   }
 
   Future<void> _ensureProfileSetup() async {
@@ -61,11 +65,13 @@ class _SignInScreenState extends State<SignInScreen> {
     }
     _profileSetupInProgress = true;
     setState(() => _profileSetupError = null);
+    var stage = 'Loading your profile';
     try {
       final profile = await client.profile.getOrCreate();
       final currentName = profile.displayName.trim();
       if (currentName.isEmpty || currentName.toLowerCase() == 'student') {
         if (!mounted) return;
+        stage = 'Asking for your name';
         final name = await showDialog<String>(
           context: context,
           barrierDismissible: false,
@@ -75,14 +81,17 @@ class _SignInScreenState extends State<SignInScreen> {
         if (name == null || name.trim().isEmpty) {
           throw StateError('A display name is required to continue.');
         }
+        stage = 'Saving your name';
         await client.profile.update(
           displayName: name.trim(),
           onboardingComplete: true,
         );
       }
       if (mounted) setState(() => _profileReady = true);
-    } catch (error) {
-      if (mounted) setState(() => _profileSetupError = '$error');
+    } catch (error, stackTrace) {
+      debugPrint('Account setup failed while $stage: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) setState(() => _profileSetupError = '$stage: $error');
     } finally {
       _profileSetupInProgress = false;
     }
@@ -169,7 +178,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             backgroundColor: colors.primaryContainer,
                             foregroundColor: colors.onPrimaryContainer,
                           );
-                          _ensureProfileSetup();
+                          _scheduleProfileSetup();
                         },
                         onError: (error) {
                           context.showSnackBar(
