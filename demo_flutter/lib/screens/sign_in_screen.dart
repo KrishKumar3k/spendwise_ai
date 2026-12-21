@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
+import '../app/router.dart';
 import '../app/theme.dart';
 import '../client.dart';
 import '../widgets/editorial.dart';
@@ -72,8 +73,12 @@ class _SignInScreenState extends State<SignInScreen> {
       if (currentName.isEmpty || currentName.toLowerCase() == 'student') {
         if (!mounted) return;
         stage = 'Asking for your name';
+        final dialogContext = rootNavigatorKey.currentState?.overlay?.context;
+        if (dialogContext == null || !dialogContext.mounted) {
+          throw StateError('The app navigator is not ready.');
+        }
         final name = await showDialog<String>(
-          context: context,
+          context: dialogContext,
           barrierDismissible: false,
           builder: (context) => const _RequiredNameDialog(),
         );
