@@ -7,7 +7,7 @@ import '../../generated/protocol.dart';
 class AiService {
   AiService({
     required this.apiKey,
-    this.model = 'gemini-2.5-flash',
+    this.model = 'gemini-3.5-flash-lite',
     this.onLog,
   });
 
@@ -37,7 +37,6 @@ class AiService {
       'generationConfig': {
         'temperature': temperature,
         'maxOutputTokens': maxOutputTokens,
-        'thinkingConfig': {'thinkingBudget': 0},
       },
       if (systemInstruction != null)
         'systemInstruction': {
@@ -86,9 +85,8 @@ Rules:
       ],
       'generationConfig': {
         'temperature': 0.1,
-        'maxOutputTokens': 1024,
+        'maxOutputTokens': 2048,
         'responseMimeType': 'application/json',
-        'thinkingConfig': {'thinkingBudget': 0},
       },
     };
     final text = await _call(body);
