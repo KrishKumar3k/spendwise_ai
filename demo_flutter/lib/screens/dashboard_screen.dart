@@ -10,6 +10,7 @@ import '../app/theme.dart';
 import '../widgets/editorial.dart';
 import '../widgets/magic_ui.dart';
 import 'add_transaction_sheet.dart';
+import 'shared_groups_dashboard_card.dart';
 import 'udhar_screen.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -134,6 +135,8 @@ class _DashboardContent extends ConsumerWidget {
             onCoach: () => context.go('/coach'),
           ),
         ),
+        const SizedBox(height: 16),
+        const SharedGroupsDashboardCard(),
         const SizedBox(height: 16),
         MagicBlurFade(
           delay: const Duration(milliseconds: 110),
