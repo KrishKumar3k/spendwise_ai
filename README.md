@@ -11,9 +11,9 @@ An AI-powered personal finance app for students. Built with **Flutter** (Materia
 
 ## Screenshots
 
-![SpendWise AI Dashboard Hero](docs/screenshots/dashboard-hero.png)
+![SpendWise AI dashboard with Safe to Spend and monthly overview](docs/screenshots/dashboard-hero.png)
 
-![SpendWise AI Bento Metrics and Cash Flow Forecast](docs/screenshots/dashboard-overview.png)
+![SpendWise AI Udhar overview with balances and debt records](docs/screenshots/udhar-overview.png)
 
 ## What it does
 
