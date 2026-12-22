@@ -125,6 +125,7 @@ class _UdharScreenState extends ConsumerState<UdharScreen> {
                     segments: const [
                       ButtonSegment(value: 0, label: Text('By person')),
                       ButtonSegment(value: 1, label: Text('All records')),
+                      ButtonSegment(value: 2, label: Text('Activity')),
                     ],
                     selected: {_tab},
                     onSelectionChanged: (values) =>
@@ -165,7 +166,7 @@ class _UdharScreenState extends ConsumerState<UdharScreen> {
                         onRetry: () => ref.invalidate(debtPeopleProvider),
                       ),
                     )
-                  else
+                  else if (_tab == 1)
                     recordsAsync.when(
                       data: (records) => records.isEmpty
                           ? AppEmptyState(
@@ -185,6 +186,18 @@ class _UdharScreenState extends ConsumerState<UdharScreen> {
                                 ],
                               ],
                             ),
+                      loading: () => const AppLoadingCard(height: 180),
+                      error: (error, _) => AppErrorCard(
+                        error: error,
+                        onRetry: () => ref.invalidate(debtRecordsProvider),
+                      ),
+                    )
+                  else
+                    recordsAsync.when(
+                      data: (records) => _DebtActivityView(
+                        records: records,
+                        currency: currency,
+                      ),
                       loading: () => const AppLoadingCard(height: 180),
                       error: (error, _) => AppErrorCard(
                         error: error,
@@ -414,6 +427,257 @@ class _DebtRecordTile extends ConsumerWidget {
 
     if (compact) return content;
     return SurfaceCard(padding: const EdgeInsets.all(14), child: content);
+  }
+}
+
+class _DebtActivityView extends StatefulWidget {
+  const _DebtActivityView({
+    required this.records,
+    required this.currency,
+  });
+
+  final List<DebtRecord> records;
+  final String currency;
+
+  @override
+  State<_DebtActivityView> createState() => _DebtActivityViewState();
+}
+
+class _DebtActivityViewState extends State<_DebtActivityView> {
+  late Future<List<_UdharActivityEntry>> _activityFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _activityFuture = _loadActivity(widget.records);
+  }
+
+  @override
+  void didUpdateWidget(covariant _DebtActivityView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.records, widget.records)) {
+      _activityFuture = _loadActivity(widget.records);
+    }
+  }
+
+  Future<List<_UdharActivityEntry>> _loadActivity(
+    List<DebtRecord> records,
+  ) async {
+    final repaymentsByRecord = await Future.wait(
+      records.where((record) => record.id != null).map((record) async {
+        final repayments = await client.debt.repayments(record.id!);
+        return (record: record, repayments: repayments);
+      }),
+    );
+
+    final entries = <_UdharActivityEntry>[];
+    for (final item in repaymentsByRecord) {
+      final record = item.record;
+      final isLent = record.direction == DebtDirection.lent;
+      entries.add(
+        _UdharActivityEntry(
+          occurredAt: record.occurredAt,
+          personName: record.personName,
+          description: record.note ?? record.reason,
+          label: isLent ? 'Lent' : 'Borrowed',
+          amountMinor: record.principalMinor,
+          isIncoming: !isLent,
+        ),
+      );
+      for (final repayment in item.repayments) {
+        entries.add(
+          _UdharActivityEntry(
+            occurredAt: repayment.paidAt,
+            personName: record.personName,
+            description: repayment.note ?? record.reason,
+            label: isLent ? 'Received' : 'Repaid',
+            amountMinor: repayment.amountMinor,
+            isIncoming: isLent,
+          ),
+        );
+      }
+    }
+    entries.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    return entries;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<_UdharActivityEntry>>(
+      future: _activityFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const AppLoadingCard(height: 180);
+        }
+        if (snapshot.hasError) {
+          return AppErrorCard(
+            error: snapshot.error!,
+            onRetry: () => setState(
+              () => _activityFuture = _loadActivity(widget.records),
+            ),
+          );
+        }
+
+        final entries = snapshot.data ?? const <_UdharActivityEntry>[];
+        if (entries.isEmpty) {
+          return const AppEmptyState(
+            icon: Icons.history_rounded,
+            title: 'No Udhar activity yet',
+            message:
+                'Your lent, borrowed, and repayment activity will appear here.',
+          );
+        }
+
+        var receivedMinor = 0;
+        var givenMinor = 0;
+        for (final entry in entries) {
+          if (entry.isIncoming) {
+            receivedMinor += entry.amountMinor;
+          } else {
+            givenMinor += entry.amountMinor;
+          }
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SurfaceCard(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _ActivityTotal(
+                      label: 'RECEIVED',
+                      amountMinor: receivedMinor,
+                      currency: widget.currency,
+                      color: const Color(0xFF146B4A),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _ActivityTotal(
+                      label: 'GIVEN',
+                      amountMinor: givenMinor,
+                      currency: widget.currency,
+                      color: AppColors.coral,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final entry in entries) ...[
+              _UdharActivityTile(entry: entry, currency: widget.currency),
+              const SizedBox(height: 8),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _UdharActivityEntry {
+  const _UdharActivityEntry({
+    required this.occurredAt,
+    required this.personName,
+    required this.description,
+    required this.label,
+    required this.amountMinor,
+    required this.isIncoming,
+  });
+
+  final DateTime occurredAt;
+  final String personName;
+  final String description;
+  final String label;
+  final int amountMinor;
+  final bool isIncoming;
+}
+
+class _ActivityTotal extends StatelessWidget {
+  const _ActivityTotal({
+    required this.label,
+    required this.amountMinor,
+    required this.currency,
+    required this.color,
+  });
+
+  final String label;
+  final int amountMinor;
+  final String currency;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(height: 4),
+        Text(
+          formatMoney(amountMinor, currency),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _UdharActivityTile extends StatelessWidget {
+  const _UdharActivityTile({required this.entry, required this.currency});
+
+  final _UdharActivityEntry entry;
+  final String currency;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = entry.isIncoming ? const Color(0xFF146B4A) : AppColors.coral;
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          Icon(
+            entry.isIncoming
+                ? Icons.south_west_rounded
+                : Icons.north_east_rounded,
+            color: color,
+            size: 20,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${entry.label} · ${entry.personName}',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                Text(
+                  '${shortDate(entry.occurredAt)} · ${entry.description}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '${entry.isIncoming ? '+' : '−'}${formatMoney(entry.amountMinor, currency)}',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
